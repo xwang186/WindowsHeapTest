@@ -1,7 +1,9 @@
 #include <vector>
+#include <new>
+#include <iostream>
 #include "alloc_common.h"
 
-int main() {
+int main() try {
     constexpr size_t KB = 1024;
     constexpr size_t ITER = 100000;
 
@@ -18,4 +20,7 @@ int main() {
         print_result(r);
     }
     return 0;
+} catch (const std::bad_alloc&) {
+    std::cerr << "Allocation failed. Discard this run.\n";
+    return 1;
 }

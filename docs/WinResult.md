@@ -1,10 +1,18 @@
-# Windows Results
+# Windows results (historical)
+
+> These measurements predate the loop and counter fixes. The old summary
+> counted the threads twice. At eight threads and 2,000,000 iterations each,
+> the planned total was 16,000,000. The printed count below is retained as
+> recorded. The mean used the sum of per-thread counts only once. Optimizing
+> compilers could remove the old work loop, so timing comparisons need a
+> fresh run and a check of the generated code. See the [current method](../Readme.md).
+
 
 ## Env
 **Compiler**: Microsoft (R) C/C++ Optimizing Compiler Version 19.50.35717 for x64   
 **Compile Mode**: RelWithDebInfo  
 **CPU**: 12th Gen Intel(R) Core(TM) i9-12900K (3.20 GHz)  
-**RAM**: Samsung SSD 980 PRO 2TB  
+**Storage**: Samsung SSD 980 PRO 2TB  
 **OS Version**: Windows 25H2
 **ucrtbase.dll version**: 10.0.26100.7019  
 

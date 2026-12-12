@@ -13,8 +13,11 @@ public:
     void reset();
     double elapsed() const;
 private:
-    std::chrono::high_resolution_clock::time_point start_;
+    std::chrono::steady_clock::time_point start_;
 };
+
+// Complete one timed work unit. Returns false on allocation failure.
+bool allocate_zero_free(size_t bytes);
 
 // Core test and printing helpers
 Result run_allocation_test(size_t allocSize, size_t iterations);

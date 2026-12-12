@@ -1,36 +1,55 @@
-# Memory Allocation Threshold Benchmark
+# Heap allocation and zeroing benchmark
 
-This project demonstrates and verifies **Windows heap allocation thresholds** — specifically how allocation performance changes when the requested memory size exceeds internal thresholds (such as **16 KB**, **128 KB**, and **512 KB**).  
+How does the cost of allocating, clearing and freeing a buffer change with
+buffer size and worker count? This C++17 benchmark was written to investigate
+Windows heap behavior. It can also run on Linux. It measures the entire
+cycle, including the cost of touching memory and an indirect function call.
 
-The goal is to **measure and visualize performance degradation** that occurs when the system transitions between:
-- **Low Fragmentation Heap (LFH)** — fastest, small allocations.
-- **Standard Heap Segments** — medium-size allocations.
-- **VirtualAlloc-backed large blocks** — slow, kernel-mode allocations.
+## Build and check
 
-Although the thresholds are Windows-specific, this benchmark can also be built and executed on Linux to observe how `malloc()` and `mmap()` behaviors differ.
+Use CMake 4.1 or later and a C++17 compiler.
 
----
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+```
 
-## 🧠 Problem Statement
+On Windows with a Visual Studio generator, run the programs from
+`build/Release` with the `.exe` suffix. For a single-config generator:
 
-Memory allocation on modern systems is not uniform — large allocations may bypass user-mode heaps and fall back to OS-level page allocations.  
-This behavior is **not obvious to developers**, yet it can have a huge impact on performance when memory blocks exceed certain thresholds.
+```sh
+./build/alloc_benchmark_multi --threads 3 --iterations 17
+./build/alloc_benchmark_multi --threads 8 --iterations 10000
+./build/alloc_benchmark
+```
 
-This demo helps:
-- Quantify the performance difference across allocation sizes.
-- Identify threshold boundaries (e.g., ~16 KB, ~128 KB, ~512 KB on Windows).
-- Compare allocation behavior between Windows and Linux.
+The first command should report 51 allocations. The multi-thread program
+rotates through 150 to 300 KiB in 10 KiB steps. Each worker owns one live
+buffer at a time. The defaults (8 workers, 2,000,000 iterations per worker)
+request 16,000,000 cycles and write about 3.7 TB in total. Start with a
+small run. The single-thread sweep covers 1 to 1024 KiB, with 100,000
+iterations at each size. Its workload differs from the multi-thread loop.
+Use the latter with `-t 1` as the baseline for a scaling test.
 
-## **Results Summary**
+## Read the results
 
-| Scenario | Linux behavior | Windows behavior |
-|-----------|----------------|------------------|
-| **Single-thread** | Smooth, near-linear latency across all sizes; no performance cliff even above 1 MB | Clear slowdown near ~1 MB when allocator switches from heap to `VirtualAlloc()` |
-| **Multi-thread (8 threads)** | Scales well due to per-thread arenas; minimal locking overhead | ~3–4× slower; heap lock contention and `VirtualAlloc` commit overhead dominate |
-| **Memory commit policy** | Lazy page commit (`mmap` / `brk`) | Immediate zero-fill on `VirtualAlloc` commit |
-| **Recommended mitigation** | Optional pooling for very large blocks | Strongly prefer pooling or reserved sub-allocation to avoid repeated `VirtualAlloc()` |
+- A completed cycle is one successful malloc, a full memset and a free.
+  The volatile function pointer used for the fill makes the buffer escape
+  an otherwise removable loop. Verify the work in optimized builds with
+  disassembly or a profiler, especially after changing compiler or flags.
+- Mean worker time per cycle divides summed worker time by completed cycles.
+  Aggregate throughput uses elapsed wall time, including thread launch and join.
+  Workers start as they are created. Very short runs are for correctness checks.
+- To compare systems, record build flags, OS, runtime allocator, CPU, thread
+  count and sizes. Repeat runs. A step in the timing curve alone cannot
+  identify the underlying allocation mechanism or a lock bottleneck.
 
-## Results
+## Historical measurements
 
- [Windows Results](./docs/WinResult.md)  
- [Linux Results](./docs/LinuxResult.md)  
+The [Windows](docs/WinResult.md) and [Linux](docs/LinuxResult.md) logs
+predate the fix. Earlier builds multiplied by the worker count twice in the
+allocation total, and an optimizer could eliminate the memory operations.
+The original timings are preserved for reference. Run the corrected code
+before drawing performance conclusions. This standalone experiment has no
+GPU simulator workload and cannot reproduce an application-level speedup.

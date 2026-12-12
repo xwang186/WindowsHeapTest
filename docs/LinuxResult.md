@@ -1,10 +1,18 @@
-# Windows Results
+# Linux results (historical)
+
+> These measurements predate the loop and counter fixes. The old summary
+> counted the threads twice. At eight threads and 2,000,000 iterations each,
+> the planned total was 16,000,000. The printed count below is retained as
+> recorded. The mean used the sum of per-thread counts only once. Optimizing
+> compilers could remove the old work loop, so timing comparisons need a
+> fresh run and a check of the generated code. See the [current method](../Readme.md).
+
 
 ## Env
 **Compiler**: g++ (Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0 
 **Compile Mode**: RelWithDebInfo  
 **CPU**: 12th Gen Intel(R) Core(TM) i9-12900K (3.20 GHz)  
-**RAM**: Samsung SSD 980 PRO 2TB  
+**Storage**: Samsung SSD 980 PRO 2TB  
 **OS/Kernel version**: Ubuntu 24.04.3 LTS (6.14.7-061407-generic)
 **glibc version**: ldd (Ubuntu GLIBC 2.39-0ubuntu8.6) 2.39
 
